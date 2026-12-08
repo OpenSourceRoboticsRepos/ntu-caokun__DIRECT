@@ -1,0 +1,63 @@
+<!-- Headless DIRECT benchmark (no RViz, no simulator).
+     random_complex publishes a random forest map; tr_node, in write_corridor mode,
+     grows a flight corridor of >=105 polytopes along random goals (seed path_id 201),
+     publishes it on /tr_node/corridor, receives it back (read_corridor mode) and runs
+     the planner selected by alg_id on the first N = 2..64 polytopes, writing one line
+     per N to /home/dji/comparisons/alg<alg_id>path201.
+     alg_id 0 = DIRECT (DDP, fastTrajPlanning); alg_id 1 = Teach-Repeat-Replan baseline
+     (needs HSL MA27 + Mosek licence, not available here). -->
+<launch>
+  <arg name="alg_id" default="0"/>
+  <arg name="map_size_x" default="30.0"/>
+  <arg name="map_size_y" default="30.0"/>
+  <arg name="map_size_z" default=" 3.0"/>
+
+  <include file="$(find trr_global_planner)/launch/map_generator.launch"/>
+
+  <node pkg="trr_global_planner" type="tr_node" name="tr_node" output="screen" required="true">
+      <remap from="~waypoints"   to="/waypoint_generator/waypoints"/>
+      <remap from="~odometry"    to="/drone_1/visual_slam/odom" />
+      <remap from="~map"         to="/random_complex/global_map"/>
+      <remap from="~joystick"    to="/joy"/>
+      <param name="write_path"  value="false" />
+      <param name="read_path"   value="false" />
+      <param name="write_corridor"  value="true" />
+      <param name="read_corridor"   value="true" />
+      <param name="no_cons"   value="false" />
+      <!-- the rest is identical to global_planner/launch/global_planner.launch -->
+      <param name="optimization/poly_order"  value="5" />
+      <param name="optimization/min_order"   value="3.0" />
+      <param name="map/x_size"       value="$(arg map_size_x)"/>
+      <param name="map/y_size"       value="$(arg map_size_y)"/>
+      <param name="map/z_size"       value="$(arg map_size_z)"/>
+      <param name="map/map_margin"   value="0.0" />
+      <param name="map/resolution"   value="0.15" />
+      <param name="planning/rho_time"      value="10.0"/>
+      <param name="planning/max_vel"       value="2.0" />
+      <param name="planning/max_acc"       value="2.0" />
+      <param name="planning/max_d_acc"     value="1.0" />
+      <param name="planning/max_jer"       value="10.0" />
+      <param name="planning/max_inf_iter"  value="20"  />
+      <param name="planning/max_clu_iter"  value="20"  />
+      <param name="planning/alg_id"      value="$(arg alg_id)"  />
+      <param name="planning/segNum"      value="1000000"  />
+      <param name="planning/fast_test"      value="17"  />
+      <param name="planning/relaxtol"      value="1.0e-7"  />
+      <param name="planning/w_Q"        value="1.0e2"  />
+      <param name="planning/w_terminal_line"    value="1.0e2"  />
+      <param name="planning/w_time_line"        value="5.0e1"  />
+      <param name="planning/time_power"        value="2"  />
+      <param name="planning/w_snap"        value="1.0e0"  />
+      <param name="planning/w_terminal"    value="1.0e2"  />
+      <param name="planning/w_time"        value="20.0e0"  />
+      <param name="planning/iter_max"      value="100"  />
+      <param name="planning/w_snap_zero"    value="1.0e0"  />
+      <param name="planning/w_terminal_zero"    value="1.0e0"  />
+      <param name="planning/w_time_zero"        value="1.0e0"  />
+      <param name="planning/iter_max_zero"      value="50"  />
+      <param name="planning/w_terminal_bez"    value="100.0e0"  />
+      <param name="planning/w_time_bez"        value="10.0e0"  />
+      <param name="planning/w_snap_bez"        value="1.0e0"  />
+      <param name="vis/vis_traj_width"     value="0.1"/>
+  </node>
+</launch>
